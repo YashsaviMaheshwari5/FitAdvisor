@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ExerciseCard from '../components/ExerciseCard';
 import ScheduleCard from '../components/ScheduleCard';
+import { apiUrl } from '../api';
 
 export default function Workouts() {
   const [workout, setWorkout] = useState(null);
@@ -11,7 +12,7 @@ export default function Workouts() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetch('/api/workouts', { credentials: 'include' })
+    fetch(apiUrl('/api/workouts'), { credentials: 'include' })
       .then((res) => {
         if (!res.ok) {
           throw new Error('No workout plan found.');

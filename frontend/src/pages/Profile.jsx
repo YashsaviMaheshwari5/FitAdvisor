@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { apiUrl } from '../api';
 
 const BODY_PARTS_CONFIG = [
   { name: 'Chest', image: '/images/exercise-push.png' },
@@ -67,7 +68,7 @@ export default function Profile() {
 
   useEffect(() => {
     // Fetch saved profile from API
-    fetch('/api/profile', { credentials: 'include' })
+    fetch(apiUrl('/api/profile'), { credentials: 'include' })
       .then((res) => res.json())
       .then((data) => {
         if (data.saved_profile) {
@@ -131,7 +132,7 @@ export default function Profile() {
 
     setIsSubmitting(true);
     try {
-      const res = await fetch('/api/profile', {
+      const res = await fetch(apiUrl('/api/profile'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import MealCard from '../components/MealCard';
+import { apiUrl } from '../api';
 
 export default function Diet() {
   const [dietData, setDietData] = useState(null);
@@ -12,7 +13,7 @@ export default function Diet() {
   const [dietType, setDietType] = useState('veg'); // 'veg' | 'non_veg'
 
   useEffect(() => {
-    fetch('/api/diet', { credentials: 'include' })
+    fetch(apiUrl('/api/diet'), { credentials: 'include' })
       .then((res) => {
         if (!res.ok) throw new Error('Could not load diet plan');
         return res.json();

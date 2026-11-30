@@ -1,4 +1,5 @@
 import os
+import re
 
 import config  # Loads local .env before Flask reads its settings.
 from database import (
@@ -33,20 +34,38 @@ app = Flask(
     static_folder=STATIC_DIR,
 )
 
-# Enable CORS for React frontend (Vite dev server)
+# Used for the local project. Keep this secret outside the source code
+# if you deploy the application publicly.
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "fitadvisor-local-development-key")
+
+# Enable CORS for React frontend (Vite dev server, Vercel deployments, custom domains)
+allowed_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    re.compile(r"^https:\/\/.*\.vercel\.app$"),
+]
+frontend_env_url = os.environ.get("FRONTEND_URL")
+if frontend_env_url:
+    allowed_origins.append(frontend_env_url.rstrip("/"))
+
 CORS(
     app,
     supports_credentials=True,
-    origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ],
+    origins=allowed_origins,
 )
+
+# Cross-site cookie configuration for decoupled hosting (e.g. Vercel frontend + Render backend)
+is_production = bool(
+    os.environ.get("RENDER")
+    or os.environ.get("FLASK_ENV") == "production"
+    or os.environ.get("FRONTEND_URL")
+)
+
 app.config.update(
-    SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=False,
+    SESSION_COOKIE_SAMESITE="None" if is_production else "Lax",
+    SESSION_COOKIE_SECURE=True if is_production else False,
     SESSION_COOKIE_HTTPONLY=True,
 )
 
