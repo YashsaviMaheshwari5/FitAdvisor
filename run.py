@@ -13,6 +13,13 @@ if BACKEND_DIR not in sys.path:
 
 from app import app, create_table
 
-if __name__ == "__main__":
+# Initialize database collections and indexes on startup (works with both Gunicorn and direct execution)
+try:
     create_table()
-    app.run(debug=True)
+except Exception as _e:
+    print(f"Notice: Database init check on startup: {_e}")
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
+    debug = os.environ.get("FLASK_ENV") != "production"
+    app.run(host="0.0.0.0", port=port, debug=debug)

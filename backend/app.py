@@ -13,7 +13,7 @@ from database import (
     get_user_by_id,
     get_all_users,
 )
-from flask import Flask, render_template, request, redirect, url_for, session, jsonify
+from flask import Flask, render_template, request, redirect, url_for, session, jsonify, send_from_directory
 from flask_cors import CORS
 from recommendation import recommend_exercises, recommend_weekly_plan
 from planner import calculate_bmi, bmi_guidance, build_weekly_plan
@@ -23,6 +23,7 @@ from nutrition import get_diet_plans
 BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(BACKEND_DIR)
 FRONTEND_DIR = os.path.join(PROJECT_ROOT, "frontend")
+DIST_DIR = os.path.join(FRONTEND_DIR, "dist")
 TEMPLATE_DIR = os.path.join(FRONTEND_DIR, "templates")
 STATIC_DIR = os.path.join(FRONTEND_DIR, "static")
 
@@ -48,6 +49,44 @@ app.config.update(
     SESSION_COOKIE_SECURE=False,
     SESSION_COOKIE_HTTPONLY=True,
 )
+
+
+def serve_react_if_available():
+    """Helper to serve compiled React SPA from dist when available in production."""
+    index_file = os.path.join(DIST_DIR, "index.html")
+    if os.path.exists(index_file):
+        return send_from_directory(DIST_DIR, "index.html")
+    return None
+
+
+@app.route("/assets/<path:path>")
+def serve_dist_assets(path):
+    assets_dir = os.path.join(DIST_DIR, "assets")
+    if os.path.exists(os.path.join(assets_dir, path)):
+        return send_from_directory(assets_dir, path)
+    return jsonify({"error": "Asset not found"}), 404
+
+
+@app.route("/images/<path:path>")
+def serve_dist_images(path):
+    img_dir = os.path.join(DIST_DIR, "images")
+    if os.path.exists(os.path.join(img_dir, path)):
+        return send_from_directory(img_dir, path)
+    fallback_dir = os.path.join(STATIC_DIR, "images")
+    if os.path.exists(os.path.join(fallback_dir, path)):
+        return send_from_directory(fallback_dir, path)
+    return jsonify({"error": "Image not found"}), 404
+
+
+@app.route("/generated_exercises/<path:path>")
+def serve_dist_generated(path):
+    gen_dir = os.path.join(DIST_DIR, "generated_exercises")
+    if os.path.exists(os.path.join(gen_dir, path)):
+        return send_from_directory(gen_dir, path)
+    fallback_dir = os.path.join(STATIC_DIR, "generated_exercises")
+    if os.path.exists(os.path.join(fallback_dir, path)):
+        return send_from_directory(fallback_dir, path)
+    return jsonify({"error": "Generated image not found"}), 404
 
 # Used for the local project. Keep this secret outside the source code
 # if you deploy the application publicly.
@@ -83,6 +122,9 @@ def inject_user():
 
 @app.route("/")
 def home():
+    react_view = serve_react_if_available()
+    if react_view:
+        return react_view
     return render_template("index.html")
 
 
@@ -93,6 +135,10 @@ def home():
 @app.route("/register", methods=["GET", "POST"])
 def register():
     """Sign up a new user account and save credentials directly to MongoDB."""
+    react_view = serve_react_if_available()
+    if react_view and request.method == "GET":
+        return react_view
+
     if session.get("user_id"):
         return redirect(url_for("profile"))
 
@@ -130,6 +176,10 @@ def register():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     """Authenticate user credentials against MongoDB."""
+    react_view = serve_react_if_available()
+    if react_view and request.method == "GET":
+        return react_view
+
     if session.get("user_id"):
         return redirect(url_for("profile"))
 
@@ -180,6 +230,10 @@ def logout():
 
 @app.route("/profile", methods=["GET", "POST"])
 def profile():
+    react_view = serve_react_if_available()
+    if react_view and request.method == "GET":
+        return react_view
+
     result = None
     saved_profile = None
 
@@ -318,6 +372,10 @@ def profile():
 @app.route("/workouts")
 def workouts():
     """Display user's weekly workout plan retrieved from MongoDB."""
+    react_view = serve_react_if_available()
+    if react_view:
+        return react_view
+
     workout_id = session.get("workout_id")
     result = get_workout_result(workout_id)
 
@@ -337,6 +395,10 @@ def workouts():
 @app.route("/diet-plan")
 def diet():
     """Display user's gym diet plan retrieved from MongoDB."""
+    react_view = serve_react_if_available()
+    if react_view:
+        return react_view
+
     workout_id = session.get("workout_id")
     user_result = get_workout_result(workout_id)
 
