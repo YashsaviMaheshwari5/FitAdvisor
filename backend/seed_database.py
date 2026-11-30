@@ -7,11 +7,7 @@ import os
 import config
 
 def seed():
-    uri = os.environ.get("MONGODB_URI")
-    if not uri:
-        print("MONGODB_URI is not set in .env")
-        return
-
+    uri = os.environ.get("MONGODB_URI", "mongodb://127.0.0.1:27017/")
     db_name = os.environ.get("MONGODB_DATABASE", "fit_advisor")
     collection_name = os.environ.get("MONGODB_EXERCISE_COLLECTION", "exercises_train")
 

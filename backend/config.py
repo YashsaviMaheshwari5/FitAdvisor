@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def load_local_env():
-    """Load variables from the untracked .env file without overwriting the shell."""
+    """Load variables from the untracked .env file into os.environ."""
     candidates = [
         Path(__file__).parent.parent / ".env",
         Path(__file__).with_name(".env"),
@@ -21,7 +21,7 @@ def load_local_env():
         key, value = line.split("=", 1)
         key, value = key.strip(), value.strip().strip('"').strip("'")
         if key:
-            os.environ.setdefault(key, value)
+            os.environ[key] = value
 
 
 load_local_env()

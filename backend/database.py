@@ -25,7 +25,9 @@ def get_database():
     if _DATABASE is not None:
         return _DATABASE
 
-    primary_uri = os.environ.get("MONGODB_URI") or DEFAULT_LOCAL_URI
+    db_name = os.environ.get("MONGODB_DATABASE", "fit_advisor")
+    raw_uri = os.environ.get("MONGODB_URI")
+    primary_uri = (raw_uri.strip().strip('"').strip("'") if raw_uri else None) or DEFAULT_LOCAL_URI
     uris_to_try = [primary_uri]
     if primary_uri != DEFAULT_LOCAL_URI:
         uris_to_try.append(DEFAULT_LOCAL_URI)
@@ -37,7 +39,7 @@ def get_database():
             # Ping database to verify connection
             client.admin.command("ping")
             try:
-                db = client[DATABASE_NAME]
+                db = client[db_name]
             except ConfigurationError:
                 db = client["fit_advisor"]
             _CLIENT = client
