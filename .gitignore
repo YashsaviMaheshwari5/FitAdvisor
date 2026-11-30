@@ -1,0 +1,28 @@
+# Local environment variables and secrets (NEVER commit these!)
+.env
+.env.*
+.env.local
+!.env.example
+
+# Python caches and local artifacts
+__pycache__/
+*/__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# Databases and local persistence files
+*.db
+*.sqlite3
+fitadvisor.db
+users.json
+
+# Logs
+*.log
+
+# Editor and IDE metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

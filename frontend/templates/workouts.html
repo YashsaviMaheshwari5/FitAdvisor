@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Workout Plan — FitAdvisor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="workouts-page">
+    <header class="navbar">
+        <a href="{{ url_for('home') }}" class="brand">
+            <span class="brand-mark">F</span>
+            <span>FitAdvisor</span>
+        </a>
+        <nav class="nav-links">
+            <a href="{{ url_for('home') }}">Home</a>
+            <a href="{{ url_for('diet') }}">Diet Plan</a>
+            <a href="{{ url_for('profile') }}" class="btn btn-secondary btn-sm" style="padding: 6px 14px; font-size: 13px;">New Plan</a>
+            {% if current_user.is_authenticated %}
+                <span style="color: var(--accent); font-weight: 700; font-size: 13.5px; padding: 4px 8px;">👋 {{ current_user.name }}</span>
+                <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm" style="padding: 6px 14px; font-size: 13px;">Logout</a>
+            {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-secondary btn-sm" style="padding: 6px 14px; font-size: 13px;">Login</a>
+                <a href="{{ url_for('register') }}" class="btn btn-sm" style="padding: 6px 14px; font-size: 13px;">Sign Up</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main class="container">
+        <section class="workouts-hero">
+            <div class="eyebrow">CUSTOM TRAINING BLUEPRINT</div>
+            <h1>Workout Plan For <span>{{ result.name }}</span></h1>
+            <p class="workouts-intro">
+                Here is your customized {{ result.training_days }}-day split designed for your goal of <strong>{{ result.goal }}</strong>. Rest at least 24 hours between sessions for maximum recovery and adaptation.
+            </p>
+            <div class="workout-actions">
+                <a href="#weekly-schedule" class="btn">View Weekly Split &darr;</a>
+                <a href="{{ url_for('diet') }}" class="btn" style="background: #fbbf24; color: #0b1220; font-weight: 700;">🥗 View Gym Diet Plan &rarr;</a>
+                <a href="#exercises-list" class="btn btn-secondary">Exercise Library</a>
+            </div>
+        </section>
+
+        <section class="workout-overview">
+            <div class="overview-item">
+                <span class="overview-label">TRAINEE</span>
+                <strong>{{ result.name }} ({{ result.age }} yrs)</strong>
+            </div>
+            <div class="overview-item">
+                <span class="overview-label">GOAL & LEVEL</span>
+                <strong>{{ result.goal }} &bull; {{ result.level }}</strong>
+            </div>
+            <div class="overview-item">
+                <span class="overview-label">BMI SCORE</span>
+                <strong>{{ result.bmi }} ({{ result.bmi_label }})</strong>
+            </div>
+            <div class="overview-item">
+                <span class="overview-label">FREQUENCY</span>
+                <strong>{{ result.training_days }} Days / Week</strong>
+            </div>
+        </section>
+
+        <!-- BMI & Health Guidance Card -->
+        <section class="guidance-card">
+            <div class="eyebrow">BMI GUIDANCE & STRATEGY</div>
+            <h2>{{ result.bmi_label }} (BMI: {{ result.bmi }})</h2>
+            <p>{{ result.bmi_advice }}</p>
+
+            {% if result.ai_tip %}
+            <div class="grok-tip">
+                <div class="eyebrow" style="color: var(--accent);">🤖 AI COACH ADVICE</div>
+                <p><em>"{{ result.ai_tip }}"</em></p>
+            </div>
+            {% endif %}
+
+            <div style="margin-top: 20px; padding: 14px 18px; background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 10px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+                <div>
+                    <strong style="color: #fbbf24;">🥗 Personalized Gym Diet Plan Ready</strong>
+                    <p style="margin: 0; font-size: 13px; color: var(--muted);">Follow our 6-meal timing blueprint tailored for {{ result.goal }} (High Protein, Macro Targets &amp; Pro Tips).</p>
+                </div>
+                <a href="{{ url_for('diet') }}" class="btn btn-sm" style="background: #fbbf24; color: #0b1220; font-weight: 700;">Open Diet Plan &rarr;</a>
+            </div>
+        </section>
+
+        <!-- Weekly Plan -->
+        <section id="weekly-schedule" class="workout-list-section" style="margin-bottom: 55px;">
+            <div class="section-heading">
+                <div class="eyebrow">SPLIT ARCHITECTURE</div>
+                <h2>Your Weekly Schedule ({{ result.training_days }}-Day Split)</h2>
+                <p>Structured sessions ensuring balanced push, pull, leg, and core volume.</p>
+            </div>
+
+            <div class="weekly-grid">
+                {% for day in result.weekly_plan %}
+                <div class="schedule-card">
+                    <div class="eyebrow">{{ day.day }}</div>
+                    <h3>Focus: {{ day.focus }}</h3>
+                    <p class="prescription"><strong>Prescription:</strong> {{ day.prescription }}</p>
+                    {% if day.part_counts %}
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;">
+                        {% for part, count in day.part_counts.items() %}
+                        <span style="font-size: 11px; padding: 2px 7px; background: rgba(145, 186, 255, 0.12); color: var(--accent); border-radius: 4px; font-weight: 600;">
+                            {{ part }}: {{ count }} {{ 'ex' if count == 1 else 'exs' }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% if day.exercises %}
+                    <ul>
+                        {% for ex in day.exercises %}
+                        <li><strong>{{ ex.Title }}</strong> — {{ ex.Sets }} sets × {{ ex.Reps }} ({{ ex.DisplayEquipment or ex.Equipment }})</li>
+                        {% endfor %}
+                    </ul>
+                    <a href="#day-block-{{ loop.index }}" class="btn btn-secondary btn-sm day-jump-btn" data-jump-to="day-block-{{ loop.index }}">View {{ day.day }} Exercises &darr;</a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Day-Wise Exercises Breakdown -->
+        <section id="exercises-list" class="workout-list-section">
+            <div class="section-heading">
+                <div class="eyebrow">DAY-BY-DAY MOVEMENTS</div>
+                <h2>Day-Wise Exercise Breakdown & Technique Guides</h2>
+                <p>Form tutorials, set-rep targets, and mechanics tailored specifically for each training day.</p>
+            </div>
+
+            <!-- Day Filter Tabs -->
+            <div class="day-filter-bar" role="tablist" aria-label="Filter exercises by day">
+                <button type="button" class="day-filter-btn active" data-filter="all">All Days ({{ result.weekly_plan|length }} Days)</button>
+                {% for day in result.weekly_plan %}
+                <button type="button" class="day-filter-btn" data-filter="day-block-{{ loop.index }}">{{ day.day }} ({{ day.focus }})</button>
+                {% endfor %}
+            </div>
+
+            <div class="day-wise-container">
+                {% for day in result.weekly_plan %}
+                <div class="day-workout-block" id="day-block-{{ loop.index }}" data-day-id="day-block-{{ loop.index }}">
+                    <div class="day-block-header">
+                        <div class="day-block-title-box">
+                            <span class="day-badge">{{ day.day }}</span>
+                            <h2>Focus: {{ day.focus }}</h2>
+                            {% if day.part_counts %}
+                            <div style="display: flex; gap: 6px; flex-wrap: wrap; width: 100%; margin-top: 4px;">
+                                {% for part, count in day.part_counts.items() %}
+                                <span class="badge badge-blue" style="font-size: 11px; padding: 2px 8px;">
+                                    {{ part }}: {{ count }} {{ 'exercise' if count == 1 else 'exercises' }}
+                                </span>
+                                {% endfor %}
+                                <span class="badge" style="font-size: 11px; padding: 2px 8px;">
+                                    Total: {{ day.exercises|length }} Movements
+                                </span>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="day-block-meta-box">
+                            <span class="prescription-tag">📋 {{ day.prescription }}</span>
+                        </div>
+                    </div>
+
+                    <div class="workout-list">
+                        {% for exercise in day.exercises %}
+                        <div class="workout-detail-card">
+                            <div class="card-media-container">
+                                <div class="media-tabs" role="tablist">
+                                    <button type="button" class="media-tab active" data-tab="image" title="View Illustration">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                                        <span>Image</span>
+                                    </button>
+                                    <button type="button" class="media-tab" data-tab="video" title="Watch Video Tutorial">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                                        <span>Video Demo</span>
+                                    </button>
+                                </div>
+
+                                <!-- Image View -->
+                                <div class="media-panel panel-image active">
+                                    {% if exercise.ImageUrl %}
+                                    <div class="exercise-image-wrapper">
+                                        <img class="exercise-image" src="{{ exercise.ImageUrl }}" alt="{{ exercise.Title }}" loading="lazy">
+                                    </div>
+                                    {% if exercise.ImageSource %}
+                                    <p class="image-credit">Source: {{ exercise.ImageSource }}</p>
+                                    {% endif %}
+                                    {% else %}
+                                    <div class="missing-exercise-image">
+                                        <span>{{ exercise.Title }}<br><small class="muted">{{ exercise.Focus or exercise.BodyPart }} &bull; {{ exercise.DisplayEquipment or exercise.Equipment }}</small></span>
+                                    </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Video View -->
+                                <div class="media-panel panel-video" style="display: none;">
+                                    <div class="exercise-video-wrapper" data-video-id="{{ exercise.VideoId or 'xUm0BiZCWlQ' }}">
+                                        <div class="video-facade" style="background-image: linear-gradient(rgba(0,0,0,0.25), rgba(0,0,0,0.6)), url('https://img.youtube.com/vi/{{ exercise.VideoId or 'xUm0BiZCWlQ' }}/hqdefault.jpg');">
+                                            <button type="button" class="video-play-btn" aria-label="Play Tutorial">
+                                                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                                            </button>
+                                            <span class="video-tag">YouTube Form Tutorial</span>
+                                        </div>
+                                    </div>
+                                    <div class="video-credit-bar">
+                                        <span>Technique Tutorial</span>
+                                        <a href="https://www.youtube.com/watch?v={{ exercise.VideoId or 'xUm0BiZCWlQ' }}" target="_blank" rel="noopener noreferrer" class="youtube-link">Watch on YouTube ↗</a>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="workout-card-heading">
+                                <div class="exercise-number">{{ loop.index }}</div>
+                                <div class="workout-card-title">
+                                    <h3>{{ exercise.Title }}</h3>
+                                    <div class="badges">
+                                        <span class="badge badge-blue">{{ exercise.Focus or exercise.BodyPart }}</span>
+                                        <span class="badge">{{ exercise.Type }}</span>
+                                        <span class="badge">{{ exercise.DisplayLevel or exercise.Level }}</span>
+                                        <span class="badge">{{ exercise.DisplayEquipment or exercise.Equipment }}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="exercise-info">
+                                <h4>Instructions & Mechanics</h4>
+                                <p>{{ exercise.Instructions or exercise.Desc or 'Perform with controlled form, focusing on the target muscles and full range of motion.' }}</p>
+                            </div>
+
+                            <div class="workout-meta">
+                                <div class="meta-item">
+                                    <span>RECOMMENDED SETS</span>
+                                    <strong>{{ exercise.Sets }} Sets</strong>
+                                </div>
+                                <div class="meta-item">
+                                    <span>REPETITIONS</span>
+                                    <strong>{{ exercise.Reps }}</strong>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <div class="workout-note">
+            <h3>Training Safety Note</h3>
+            <p>
+                Always perform a 5–10 minute dynamic warm-up before lifting and stay well hydrated. Stop immediately if you experience sharp or unusual joint discomfort.
+            </p>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <p><strong>FitAdvisor</strong> — Your Personal AI Fitness Companion</p>
+        <p><a href="{{ url_for('profile') }}" style="color: var(--accent);">Start New Plan</a> &bull; <a href="{{ url_for('home') }}" style="color: var(--accent);">Return to Home</a></p>
+    </footer>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Day Filter Tab switching
+            const filterBtns = document.querySelectorAll('.day-filter-btn');
+            const dayBlocks = document.querySelectorAll('.day-workout-block');
+
+            filterBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const filter = this.getAttribute('data-filter');
+                    filterBtns.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+
+                    dayBlocks.forEach(function (block) {
+                        if (filter === 'all' || block.getAttribute('data-day-id') === filter) {
+                            block.style.display = 'block';
+                        } else {
+                            block.style.display = 'none';
+                        }
+                    });
+                });
+            });
+
+            // Quick jump links from top schedule cards
+            document.querySelectorAll('.day-jump-btn').forEach(function (link) {
+                link.addEventListener('click', function (e) {
+                    const targetId = this.getAttribute('data-jump-to');
+                    // Reset filter to 'all' so target block is visible
+                    filterBtns.forEach(b => {
+                        if (b.getAttribute('data-filter') === 'all') {
+                            b.classList.add('active');
+                        } else {
+                            b.classList.remove('active');
+                        }
+                    });
+                    dayBlocks.forEach(block => block.style.display = 'block');
+                });
+            });
+
+            // Media tabs (Image / Video) logic for each exercise card
+            document.querySelectorAll('.workout-detail-card').forEach(function (card) {
+                const tabs = card.querySelectorAll('.media-tab');
+                const imgPanel = card.querySelector('.panel-image');
+                const videoPanel = card.querySelector('.panel-video');
+                const videoWrapper = card.querySelector('.exercise-video-wrapper');
+                const playBtn = card.querySelector('.video-play-btn');
+
+                function loadVideo(autoplay) {
+                    if (!videoWrapper || videoWrapper.querySelector('iframe')) return;
+                    const videoId = videoWrapper.getAttribute('data-video-id');
+                    if (!videoId) return;
+                    const iframe = document.createElement('iframe');
+                    iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=${autoplay ? 1 : 0}&rel=0`;
+                    iframe.title = 'Exercise Technique Tutorial';
+                    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+                    iframe.allowFullscreen = true;
+                    iframe.className = 'exercise-iframe';
+                    videoWrapper.innerHTML = '';
+                    videoWrapper.appendChild(iframe);
+                }
+
+                tabs.forEach(function (tab) {
+                    tab.addEventListener('click', function () {
+                        const target = this.getAttribute('data-tab');
+                        tabs.forEach(t => t.classList.remove('active'));
+                        this.classList.add('active');
+
+                        if (target === 'video') {
+                            imgPanel.style.display = 'none';
+                            imgPanel.classList.remove('active');
+                            videoPanel.style.display = 'block';
+                            videoPanel.classList.add('active');
+                        } else {
+                            videoPanel.style.display = 'none';
+                            videoPanel.classList.remove('active');
+                            imgPanel.style.display = 'block';
+                            imgPanel.classList.add('active');
+                            // Reset video iframe to stop background playback
+                            if (videoWrapper && videoWrapper.querySelector('iframe')) {
+                                const videoId = videoWrapper.getAttribute('data-video-id');
+                                videoWrapper.innerHTML = `
+                                    <div class="video-facade" style="background-image: linear-gradient(rgba(0,0,0,0.25), rgba(0,0,0,0.6)), url('https://img.youtube.com/vi/${videoId}/hqdefault.jpg');">
+                                        <button type="button" class="video-play-btn" aria-label="Play Tutorial">
+                                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                                        </button>
+                                        <span class="video-tag">YouTube Form Tutorial</span>
+                                    </div>
+                                `;
+                                const newBtn = videoWrapper.querySelector('.video-play-btn');
+                                if (newBtn) {
+                                    newBtn.addEventListener('click', function () { loadVideo(true); });
+                                }
+                            }
+                        }
+                    });
+                });
+
+                if (playBtn) {
+                    playBtn.addEventListener('click', function () {
+                        loadVideo(true);
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

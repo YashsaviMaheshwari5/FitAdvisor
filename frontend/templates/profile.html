@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fitness Profile — FitAdvisor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="profile-page">
+    <header class="navbar">
+        <a href="{{ url_for('home') }}" class="brand">
+            <span class="brand-mark">F</span>
+            <span>FitAdvisor</span>
+        </a>
+        <nav class="nav-links">
+            <a href="{{ url_for('home') }}">Home</a>
+            <a href="{{ url_for('diet') }}">Diet Plan</a>
+            {% if current_user.is_authenticated %}
+                <a href="{{ url_for('workouts') }}">My Workout</a>
+                <span style="color: var(--accent); font-weight: 700; font-size: 13.5px; padding: 4px 8px;">👋 {{ current_user.name }}</span>
+                <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm" style="padding: 6px 14px; font-size: 13px;">Logout</a>
+            {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-secondary btn-sm" style="padding: 6px 14px; font-size: 13px;">Login</a>
+                <a href="{{ url_for('register') }}" class="btn btn-sm" style="padding: 6px 14px; font-size: 13px;">Sign Up</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main class="container">
+        <section class="profile-hero">
+            <div class="profile-intro">
+                <div class="eyebrow">ASSESSMENT & CONFIGURATION</div>
+                <h1>Tell Us About <span>Your Body & Goals</span></h1>
+                <p class="profile-description">
+                    We calculate your exact Body Mass Index (BMI), configure a personalized 3 or 4-day workout frequency, and retrieve matching movements directly from our verified exercise database.
+                </p>
+            </div>
+            <div class="profile-highlight">
+                <div class="highlight-number">01</div>
+                <div>
+                    <h3>Scientific Splits</h3>
+                    <p>Conservative, sustainable volume paired with targeted recovery days.</p>
+                </div>
+            </div>
+        </section>
+
+        {% if result and result.error %}
+        <div class="alert" role="alert">
+            {{ result.error }}
+        </div>
+        {% endif %}
+
+        <div class="panel">
+            <div class="panel-heading">
+                <h2>Your Details</h2>
+                <p class="muted">Fill in your physical stats and choose your target body parts (All selected by default for a balanced full-body split).</p>
+            </div>
+
+            <form action="{{ url_for('profile') }}" method="POST">
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="name">Your Name</label>
+                        <input type="text" id="name" name="name" value="{{ (saved_profile and saved_profile.name) or current_user.name or '' }}" placeholder="e.g. Alex" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="age">Age (years)</label>
+                        <input type="number" id="age" name="age" min="13" max="100" value="{{ (saved_profile and saved_profile.age) or '' }}" placeholder="e.g. 25" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="height_cm">Height (cm)</label>
+                        <input type="number" id="height_cm" name="height_cm" step="0.1" min="100" max="250" value="{{ (saved_profile and saved_profile.height_cm) or '' }}" placeholder="e.g. 175" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="weight_kg">Weight (kg)</label>
+                        <input type="number" id="weight_kg" name="weight_kg" step="0.1" min="25" max="350" value="{{ (saved_profile and saved_profile.weight_kg) or '' }}" placeholder="e.g. 70" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="goal">Primary Goal</label>
+                        <select id="goal" name="goal" required>
+                            <option value="Weight Loss">Weight Loss</option>
+                            <option value="Muscle Gain" selected>Muscle Gain</option>
+                            <option value="General Fitness">General Fitness</option>
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="level">Experience Level</label>
+                        <select id="level" name="level" required>
+                            <option value="Beginner" selected>Beginner</option>
+                            <option value="Intermediate">Intermediate</option>
+                            <option value="Expert">Expert</option>
+                        </select>
+                    </div>
+
+                    <div class="form-field full-width-field" style="grid-column: 1 / -1;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
+                            <label style="margin-bottom: 0;">Weekly Training Frequency <span style="color: var(--accent); font-weight: 700;">(1–7 Days)</span></label>
+                            <span id="day-pill-summary" style="font-size: 13px; color: var(--accent); font-weight: 700;">3 Days / Week Selected</span>
+                        </div>
+                        <div class="day-selector-container">
+                            <div class="day-pills">
+                                <label class="day-pill" data-days="1">
+                                    <input type="radio" name="training_days" value="1" class="day-radio">
+                                    <span class="day-num">1</span>
+                                    <span class="day-label">Day</span>
+                                </label>
+                                <label class="day-pill" data-days="2">
+                                    <input type="radio" name="training_days" value="2" class="day-radio">
+                                    <span class="day-num">2</span>
+                                    <span class="day-label">Days</span>
+                                </label>
+                                <label class="day-pill active" data-days="3">
+                                    <input type="radio" name="training_days" value="3" checked class="day-radio">
+                                    <span class="day-num">3</span>
+                                    <span class="day-label">Days</span>
+                                </label>
+                                <label class="day-pill" data-days="4">
+                                    <input type="radio" name="training_days" value="4" class="day-radio">
+                                    <span class="day-num">4</span>
+                                    <span class="day-label">Days</span>
+                                </label>
+                                <label class="day-pill" data-days="5">
+                                    <input type="radio" name="training_days" value="5" class="day-radio">
+                                    <span class="day-num">5</span>
+                                    <span class="day-label">Days</span>
+                                </label>
+                                <label class="day-pill" data-days="6">
+                                    <input type="radio" name="training_days" value="6" class="day-radio">
+                                    <span class="day-num">6</span>
+                                    <span class="day-label">Days</span>
+                                </label>
+                                <label class="day-pill" data-days="7">
+                                    <input type="radio" name="training_days" value="7" class="day-radio">
+                                    <span class="day-num">7</span>
+                                    <span class="day-label">Days</span>
+                                </label>
+                            </div>
+                            <div class="day-schedule-preview" id="day-schedule-preview">
+                                <span class="badge" id="day-preview-badge">3 Days / Week</span>
+                                <span class="desc" id="day-preview-desc">🔥 Classic Split (Mon, Wed, Fri) — Push / Pull / Legs with 48h rest for optimal recovery and growth.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="equipment">Equipment Available</label>
+                        <select id="equipment" name="equipment" required>
+                            <option value="Any" selected>Any / Full Gym</option>
+                            <option value="Bodyweight">Bodyweight Only</option>
+                            <option value="Dumbbell">Dumbbells</option>
+                            <option value="Barbell">Barbell</option>
+                            <option value="Cable">Cable</option>
+                            <option value="Machine">Machine</option>
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="session_volume">Exercise Volume Allocation</label>
+                        <select id="session_volume" name="session_volume">
+                            <option value="Balanced" selected>Balanced (4–5 exercises, managed by muscle size)</option>
+                            <option value="High Volume">High Volume (5–6 exercises, intense hypertrophy)</option>
+                            <option value="Express">Express (3–4 exercises, time-efficient)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="diet_preference">Diet Preference</label>
+                        <select id="diet_preference" name="diet_preference">
+                            <option value="Vegetarian" selected>🌱 Vegetarian (Paneer, Tofu, Daal, Soya)</option>
+                            <option value="Non-Vegetarian">🍗 Non-Vegetarian (Eggs, Chicken, Fish)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <fieldset class="body-part-field" style="margin-top: 30px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
+                        <legend style="margin-bottom: 0;">Target Body Parts <small class="muted" id="body-parts-counter" style="color: var(--accent); font-weight: 700; margin-left: 6px;">(All 8 Selected — Full Body)</small></legend>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button" class="btn btn-secondary btn-sm" id="btn-select-all" style="padding: 4px 12px; font-size: 12px;">Select All</button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="btn-clear-all" style="padding: 4px 12px; font-size: 12px;">Clear Selection</button>
+                        </div>
+                    </div>
+                    <p style="font-size: 12px; color: var(--muted); margin: 0 0 16px;">
+                        💡 <strong>Smart Muscle Volume Allocation:</strong> Major muscles (Legs, Back, Chest) receive 3–4 exercises, while supporting muscles (Biceps, Triceps, Core) receive 1–2 exercises for balanced recovery.
+                    </p>
+                    <div class="check-grid">
+                        {% for part, image_path in body_part_images.items() %}
+                        <label class="check-option">
+                            <input type="checkbox" name="body_parts" value="{{ part }}" checked>
+                            <img src="{{ url_for('static', filename=image_path) }}" alt="{{ part }}">
+                            <span>{{ part }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn">Generate My Plan &rarr;</button>
+                    <a href="{{ url_for('home') }}" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <p><strong>FitAdvisor</strong> — Safe, Sustainable & Personalized Training</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const btnSelectAll = document.getElementById('btn-select-all');
+            const btnClearAll = document.getElementById('btn-clear-all');
+            const checkboxes = document.querySelectorAll('input[name="body_parts"]');
+            const counter = document.getElementById('body-parts-counter');
+
+            function updateCounter() {
+                const total = checkboxes.length;
+                const checked = document.querySelectorAll('input[name="body_parts"]:checked').length;
+                if (counter) {
+                    if (checked === total) {
+                        counter.textContent = `(All ${total} Selected — Full Body)`;
+                    } else if (checked === 0) {
+                        counter.textContent = `(0 Selected — Please choose at least 1)`;
+                    } else {
+                        counter.textContent = `(${checked} of ${total} Selected)`;
+                    }
+                }
+            }
+
+            if (btnSelectAll) {
+                btnSelectAll.addEventListener('click', function () {
+                    checkboxes.forEach(cb => cb.checked = true);
+                    updateCounter();
+                });
+            }
+
+            if (btnClearAll) {
+                btnClearAll.addEventListener('click', function () {
+                    checkboxes.forEach(cb => cb.checked = false);
+                    updateCounter();
+                });
+            }
+
+            checkboxes.forEach(cb => cb.addEventListener('change', updateCounter));
+
+            // 1–7 Day Selector Interaction
+            const dayMeta = {
+                1: {
+                    badge: "1 Day / Week",
+                    desc: "⚡ Full Body Express (Flexible / Weekend) — High-efficiency full-body routine targeting all primary muscle groups."
+                },
+                2: {
+                    badge: "2 Days / Week",
+                    desc: "⏱️ Upper / Lower Split (Mon, Thu) — 72h recovery between sessions, perfect for busy lifestyles."
+                },
+                3: {
+                    badge: "3 Days / Week",
+                    desc: "🔥 Classic Split (Mon, Wed, Fri) — Push / Pull / Legs with 48h rest for optimal hypertrophy and recovery."
+                },
+                4: {
+                    badge: "4 Days / Week",
+                    desc: "💪 Upper / Lower / Push / Pull (Mon, Tue, Thu, Sat) — High training frequency with structured rest intervals."
+                },
+                5: {
+                    badge: "5 Days / Week",
+                    desc: "🏆 Dedicated 5-Day Split (Mon–Fri) — Comprehensive muscle isolation and high weekly volume with weekends off."
+                },
+                6: {
+                    badge: "6 Days / Week",
+                    desc: "⚡ Push / Pull / Legs × 2 (Mon–Sat) — Advanced athletic regimen with 6 intense sessions and Sunday active recovery."
+                },
+                7: {
+                    badge: "7 Days / Week",
+                    desc: "🌟 Daily Fitness & Mobility (Mon–Sun) — Daily discipline focusing on strength, mobility, and cardiovascular health."
+                }
+            };
+
+            const dayPills = document.querySelectorAll('.day-pill');
+            const dayRadios = document.querySelectorAll('input[name="training_days"]');
+            const daySummary = document.getElementById('day-pill-summary');
+            const dayBadge = document.getElementById('day-preview-badge');
+            const dayDesc = document.getElementById('day-preview-desc');
+
+            function updateDaySelection(daysVal) {
+                const num = parseInt(daysVal, 10);
+                dayPills.forEach(pill => {
+                    const pillDays = parseInt(pill.getAttribute('data-days'), 10);
+                    if (pillDays === num) {
+                        pill.classList.add('active');
+                        const radio = pill.querySelector('input[type="radio"]');
+                        if (radio) radio.checked = true;
+                    } else {
+                        pill.classList.remove('active');
+                    }
+                });
+
+                if (dayMeta[num]) {
+                    if (daySummary) daySummary.textContent = `${num} ${num === 1 ? 'Day' : 'Days'} / Week Selected`;
+                    if (dayBadge) dayBadge.textContent = dayMeta[num].badge;
+                    if (dayDesc) dayDesc.textContent = dayMeta[num].desc;
+                }
+            }
+
+            dayRadios.forEach(radio => {
+                radio.addEventListener('change', function () {
+                    if (this.checked) {
+                        updateDaySelection(this.value);
+                    }
+                });
+            });
+
+            dayPills.forEach(pill => {
+                pill.addEventListener('click', function () {
+                    const daysVal = this.getAttribute('data-days');
+                    if (daysVal) {
+                        updateDaySelection(daysVal);
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

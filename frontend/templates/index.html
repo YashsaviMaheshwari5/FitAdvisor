@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitAdvisor — AI-Powered Smart Fitness Advisor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="navbar">
+        <a href="{{ url_for('home') }}" class="brand">
+            <span class="brand-mark">F</span>
+            <span>FitAdvisor</span>
+        </a>
+        <nav class="nav-links">
+            <a href="#features">Features</a>
+            <a href="{{ url_for('diet') }}">Diet Plan</a>
+            {% if current_user.is_authenticated %}
+                <a href="{{ url_for('workouts') }}">My Workout</a>
+                <a href="{{ url_for('profile') }}" class="btn btn-sm">Plan Workout</a>
+                <span style="color: var(--accent); font-weight: 700; font-size: 13.5px; padding: 4px 8px;">👋 {{ current_user.name }}</span>
+                <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm" style="padding: 6px 14px; font-size: 13px;">Logout</a>
+            {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-secondary btn-sm" style="padding: 6px 14px; font-size: 13px;">Login</a>
+                <a href="{{ url_for('register') }}" class="btn btn-sm" style="padding: 6px 14px; font-size: 13px;">Sign Up</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main class="container">
+        <section class="hero">
+            <div class="hero-content">
+                <div class="eyebrow">INTELLIGENT FITNESS COACHING</div>
+                <h1>Personalized Training <span>Engineered For You</span></h1>
+                <p class="hero-description">
+                    Get an evidence-based workout split matched to your BMI, goals, available equipment, and target muscle groups with real-time AI coaching tips.
+                </p>
+                <div class="hero-actions">
+                    <a href="{{ url_for('profile') }}" class="btn">Create Your Plan &rarr;</a>
+                    <a href="#features" class="btn btn-secondary">Explore Features</a>
+                </div>
+                <div class="hero-note">
+                    <span>✓ BMI-Aware Splits</span>
+                    <span>✓ Over 600+ Exercises</span>
+                    <span>✓ AI Coach Guidance</span>
+                </div>
+            </div>
+
+            <div class="hero-visual">
+                <div class="fitness-card">
+                    <div class="fitness-icon">⚡</div>
+                    <h2>FitAdvisor Plan</h2>
+                    <p class="card-description">Structured 3 or 4-day workout splits with science-backed progression.</p>
+                    <div class="progress-item">
+                        <span>Targeted Body Parts</span>
+                        <span class="progress-check">Custom or All 8 (Full Body)</span>
+                    </div>
+                    <div class="progress-item">
+                        <span>Experience Level</span>
+                        <span class="progress-check">Beginner to Expert</span>
+                    </div>
+                    <div class="progress-item">
+                        <span>AI Coaching Tips</span>
+                        <span class="progress-check">OpenRouter Powered</span>
+                    </div>
+                    <a href="{{ url_for('profile') }}" class="card-link">Start Assessment &rarr;</a>
+                </div>
+            </div>
+        </section>
+
+        <section id="features" class="features-section">
+            <div class="section-heading">
+                <div class="eyebrow">WHAT WE DELIVER</div>
+                <h2>Everything You Need to <span>Succeed</span></h2>
+                <p>FitAdvisor merges curated exercise science with generative AI for clear, actionable plans.</p>
+            </div>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <h3>BMI & Health Guidance</h3>
+                    <p>Calculate your BMI automatically with tailored advice designed for your metabolic profile.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🏋️‍♂️</div>
+                    <h3>Curated Exercise Library</h3>
+                    <p>Access hundreds of verified movements with form cues, targeted muscle groups, and equipment options.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🤖</div>
+                    <h3>AI Coach Insights</h3>
+                    <p>Receive concise, goal-specific tips powered by state-of-the-art AI models for safer progression.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🥗</div>
+                    <h3>Gym Diet Plans</h3>
+                    <p>Evidence-based 6-meal nutritional schedules tailored for Fat Loss &amp; Muscle Gain with macro breakdowns.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="how-it-works" class="how-section">
+            <div class="section-heading">
+                <div class="eyebrow">HOW IT WORKS</div>
+                <h2>Three Steps to Your <span>Custom Plan</span></h2>
+                <p>Quick assessment, tailored programming, and smart tracking.</p>
+            </div>
+            <div class="steps-grid">
+                <div class="step-item">
+                    <span class="step-number">STEP 01</span>
+                    <h3>Tell Us About Yourself</h3>
+                    <p>Input your age, height, weight, fitness goal, and preferred training schedule.</p>
+                </div>
+                <div class="step-item">
+                    <span class="step-number">STEP 02</span>
+                    <h3>Select Muscle Focus</h3>
+                    <p>Pick the body parts you want to prioritize and what equipment you have access to.</p>
+                </div>
+                <div class="step-item">
+                    <span class="step-number">STEP 03</span>
+                    <h3>Get Your Schedule</h3>
+                    <p>Instantly receive your custom weekly workout schedule, sets, reps, and AI coaching notes.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="cta-section">
+            <div>
+                <h2>Ready to Start Your Journey?</h2>
+                <p>Generate your custom fitness recommendation and weekly split today.</p>
+            </div>
+            <a href="{{ url_for('profile') }}" class="btn">Get Started Now &rarr;</a>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p><strong>FitAdvisor</strong> — Your Personal AI Fitness Companion</p>
+        <p>&copy; 2026 FitAdvisor. Built for healthy living and safe training.</p>
+    </footer>
+</body>
+</html>

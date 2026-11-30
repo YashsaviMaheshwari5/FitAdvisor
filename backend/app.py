@@ -1,0 +1,342 @@
+import os
+
+import config  # Loads local .env before Flask reads its settings.
+from database import (
+    create_table,
+    generate_missing_title_images,
+    save_user,
+    save_workout_result,
+    get_workout_result,
+    get_user_latest_workout,
+    register_user,
+    authenticate_user,
+    get_user_by_id,
+    get_all_users,
+)
+from flask import Flask, render_template, request, redirect, url_for, session, jsonify
+from recommendation import recommend_exercises, recommend_weekly_plan
+from planner import calculate_bmi, bmi_guidance, build_weekly_plan
+from ai_coach import get_ai_tip
+from nutrition import get_diet_plans
+
+BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.dirname(BACKEND_DIR)
+FRONTEND_DIR = os.path.join(PROJECT_ROOT, "frontend")
+TEMPLATE_DIR = os.path.join(FRONTEND_DIR, "templates")
+STATIC_DIR = os.path.join(FRONTEND_DIR, "static")
+
+app = Flask(
+    __name__,
+    template_folder=TEMPLATE_DIR,
+    static_folder=STATIC_DIR,
+)
+
+# Used for the local project. Keep this secret outside the source code
+# if you deploy the application publicly.
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "fitadvisor-local-development-key")
+
+BODY_PART_IMAGES = {
+    "Chest": "images/exercise-push.png",
+    "Back": "images/exercise-pull.png",
+    "Legs": "images/exercise-legs.png",
+    "Shoulders": "images/body-shoulders.png",
+    "Biceps": "images/body-biceps.png",
+    "Triceps": "images/body-triceps.png",
+    "Core": "images/body-core.png",
+    "Glutes": "images/body-glutes.png",
+}
+
+
+@app.context_processor
+def inject_user():
+    """Make current_user object available automatically in all templates."""
+    user_id = session.get("user_id")
+    user_name = session.get("user_name")
+    user_email = session.get("user_email")
+    return {
+        "current_user": {
+            "is_authenticated": bool(user_id),
+            "id": user_id,
+            "name": user_name,
+            "email": user_email,
+        }
+    }
+
+
+@app.route("/")
+def home():
+    return render_template("index.html")
+
+
+# ==================================================
+# AUTHENTICATION ROUTES (MongoDB Powered)
+# ==================================================
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    """Sign up a new user account and save credentials directly to MongoDB."""
+    if session.get("user_id"):
+        return redirect(url_for("profile"))
+
+    error = None
+    name = ""
+    email = ""
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip()
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        if not name:
+            error = "Please enter your full name."
+        elif not email or "@" not in email:
+            error = "Please enter a valid email address."
+        elif len(password) < 6:
+            error = "Password must be at least 6 characters long."
+        elif password != confirm_password:
+            error = "Passwords do not match. Please verify and re-enter."
+        else:
+            success, result = register_user(name, email, password)
+            if success:
+                session["user_id"] = str(result["_id"])
+                session["user_name"] = result["name"]
+                session["user_email"] = result["email"]
+                return redirect(url_for("profile"))
+            else:
+                error = result
+
+    return render_template("register.html", error=error, name=name, email=email)
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    """Authenticate user credentials against MongoDB."""
+    if session.get("user_id"):
+        return redirect(url_for("profile"))
+
+    error = None
+    message = request.args.get("message")
+    email = ""
+
+    if request.method == "POST":
+        email = request.form.get("email", "").strip()
+        password = request.form.get("password", "")
+
+        success, result = authenticate_user(email, password)
+        if success:
+            session["user_id"] = str(result["_id"])
+            session["user_name"] = result.get("name", "")
+            session["user_email"] = result.get("email", "")
+
+            # If user already has a saved workout in MongoDB, restore it
+            if result.get("current_workout_id"):
+                session["workout_id"] = str(result["current_workout_id"])
+                return redirect(url_for("workouts"))
+
+            saved_workout = get_user_latest_workout(result["_id"])
+            if saved_workout and saved_workout.get("workout_id"):
+                session["workout_id"] = str(saved_workout["workout_id"])
+                return redirect(url_for("workouts"))
+
+            return redirect(url_for("profile"))
+        else:
+            error = result
+
+    return render_template("login.html", error=error, message=message, email=email)
+
+
+@app.route("/logout")
+def logout():
+    """Clear active user session and redirect to login."""
+    session.pop("user_id", None)
+    session.pop("user_name", None)
+    session.pop("user_email", None)
+    session.pop("workout_id", None)
+    return redirect(url_for("login", message="You have been safely logged out."))
+
+
+# ==================================================
+# PROFILE & WORKOUT PLANNER (MongoDB Persistence)
+# ==================================================
+
+@app.route("/profile", methods=["GET", "POST"])
+def profile():
+    result = None
+    saved_profile = None
+
+    # If logged in, fetch user's saved profile if available
+    user_id = session.get("user_id")
+    if user_id:
+        user_doc = get_user_by_id(user_id)
+        if user_doc and user_doc.get("profile"):
+            saved_profile = user_doc["profile"]
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        age = request.form.get("age", type=int)
+        goal = request.form.get("goal", "")
+        level = request.form.get("level", "")
+        body_parts = request.form.getlist("body_parts")
+        equipment = request.form.get("equipment", "Any")
+        height_cm = request.form.get("height_cm", type=float)
+        weight_kg = request.form.get("weight_kg", type=float)
+        training_days = request.form.get("training_days", type=int)
+        session_volume = request.form.get("session_volume", "Balanced")
+        diet_preference = request.form.get("diet_preference", "Vegetarian")
+
+        if not name or age is None or not 13 <= age <= 100:
+            result = {"error": "Please enter a name and a valid age."}
+
+        elif height_cm is None or weight_kg is None or not 100 <= height_cm <= 250 or not 25 <= weight_kg <= 350:
+            result = {"error": "Enter a height (100–250 cm) and weight (25–350 kg)."}
+
+        elif training_days is None or not (1 <= training_days <= 7):
+            result = {"error": "Please choose between 1 and 7 training days per week."}
+
+        elif not body_parts or not (1 <= len(body_parts) <= len(BODY_PART_IMAGES)):
+            result = {"error": "Please select at least one target body part (or select All)."}
+
+        elif goal not in [
+            "Weight Loss", "Muscle Gain", "General Fitness"
+        ]:
+            result = {"error": "Please select a valid fitness goal."}
+
+        elif level not in [
+            "Beginner", "Intermediate", "Expert"
+        ]:
+            result = {"error": "Please select a valid experience level."}
+
+        else:
+            try:
+                weekly_plan, exercises = recommend_weekly_plan(
+                    goal=goal,
+                    level=level,
+                    body_parts=body_parts,
+                    training_days=training_days,
+                    equipment=equipment,
+                    volume=session_volume,
+                )
+                exercises = generate_missing_title_images(exercises)
+                bmi = calculate_bmi(weight_kg, height_cm)
+                bmi_label, bmi_advice = bmi_guidance(bmi, goal)
+
+                # Bundle full profile and recommendations
+                workout_dict = {
+                    "name": name,
+                    "age": age,
+                    "goal": goal,
+                    "level": level,
+                    "body_parts": body_parts,
+                    "equipment": equipment,
+                    "session_volume": session_volume,
+                    "diet_preference": diet_preference,
+                    "height_cm": height_cm,
+                    "weight_kg": weight_kg,
+                    "bmi": bmi,
+                    "bmi_label": bmi_label,
+                    "bmi_advice": bmi_advice,
+                    "training_days": training_days,
+                    "exercises": exercises,
+                    "weekly_plan": weekly_plan,
+                }
+                ai_tip = get_ai_tip(workout_dict, bmi, weekly_plan)
+                workout_dict["ai_tip"] = ai_tip
+                workout_dict["grok_tip"] = ai_tip
+
+                # Attach personalized diet plan to the complete user record
+                diet_data = get_diet_plans(workout_dict)
+                workout_dict["diet_plan"] = diet_data
+
+                # Save directly into MongoDB user_workouts and link with user account
+                user_id = session.get("user_id")
+                user_email = session.get("user_email")
+                workout_id = save_workout_result(
+                    workout_dict,
+                    user_id=user_id,
+                    user_email=user_email,
+                )
+                session["workout_id"] = workout_id
+
+                save_user(
+                    name=name,
+                    age=age,
+                    goal=goal,
+                    level=level,
+                    body_part=", ".join(body_parts),
+                    equipment=equipment,
+                    height_cm=height_cm,
+                    weight_kg=weight_kg,
+                    bmi=bmi,
+                    bmi_label=bmi_label,
+                    bmi_advice=bmi_advice,
+                    training_days=training_days,
+                    session_volume=session_volume,
+                    diet_preference=diet_preference,
+                    workout_id=workout_id,
+                    user_id=user_id,
+                    user_email=user_email,
+                )
+
+                return redirect(url_for("workouts"))
+
+            except Exception:
+                app.logger.exception("Could not generate workout")
+                result = {
+                    "error": (
+                        "Could not generate recommendations. "
+                        "Please check the dataset and try again."
+                    )
+                }
+
+    return render_template(
+        "profile.html",
+        result=result,
+        body_part_images=BODY_PART_IMAGES,
+        saved_profile=saved_profile,
+    )
+
+
+@app.route("/workouts")
+def workouts():
+    """Display user's weekly workout plan retrieved from MongoDB."""
+    workout_id = session.get("workout_id")
+    result = get_workout_result(workout_id)
+
+    # If no workout in session, look up user's latest saved workout from MongoDB
+    if not result and session.get("user_id"):
+        result = get_user_latest_workout(session["user_id"])
+        if result and result.get("workout_id"):
+            session["workout_id"] = result["workout_id"]
+
+    if not result:
+        return redirect(url_for("profile"))
+
+    return render_template("workouts.html", result=result)
+
+
+@app.route("/diet")
+@app.route("/diet-plan")
+def diet():
+    """Display user's gym diet plan retrieved from MongoDB."""
+    workout_id = session.get("workout_id")
+    user_result = get_workout_result(workout_id)
+
+    if not user_result and session.get("user_id"):
+        user_result = get_user_latest_workout(session["user_id"])
+        if user_result and user_result.get("workout_id"):
+            session["workout_id"] = user_result["workout_id"]
+
+    diet_data = get_diet_plans(user_result)
+    return render_template("diet.html", diet_data=diet_data, user_result=user_result)
+
+
+@app.route("/api/users")
+def get_users_api():
+    """Return registered user accounts from MongoDB (excluding password hashes)."""
+    return jsonify(get_all_users())
+
+
+if __name__ == "__main__":
+    create_table()
+    app.run(debug=True)

@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gym Diet Plan — FitAdvisor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="diet-page">
+    <header class="navbar no-print">
+        <a href="{{ url_for('home') }}" class="brand">
+            <span class="brand-mark">F</span>
+            <span>FitAdvisor</span>
+        </a>
+        <nav class="nav-links">
+            <a href="{{ url_for('home') }}">Home</a>
+            {% if user_result or current_user.is_authenticated %}
+            <a href="{{ url_for('workouts') }}">Workout Plan</a>
+            {% endif %}
+            <a href="{{ url_for('diet') }}" class="active-nav">Diet Plan</a>
+            <a href="{{ url_for('profile') }}" class="btn btn-secondary btn-sm" style="padding: 6px 14px; font-size: 13px;">Assessment</a>
+            {% if current_user.is_authenticated %}
+                <span style="color: var(--accent); font-weight: 700; font-size: 13.5px; padding: 4px 8px;">👋 {{ current_user.name }}</span>
+                <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm" style="padding: 6px 14px; font-size: 13px;">Logout</a>
+            {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-secondary btn-sm" style="padding: 6px 14px; font-size: 13px;">Login</a>
+                <a href="{{ url_for('register') }}" class="btn btn-sm" style="padding: 6px 14px; font-size: 13px;">Sign Up</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main class="container">
+        <!-- Hero Infographic Header -->
+        <section class="diet-poster-hero">
+            <div class="diet-poster-title">
+                <span class="poster-badge">EVIDENCE-BASED NUTRITION</span>
+                <h1>GYM <span>DIET PLAN</span></h1>
+                <div class="poster-subtitle">
+                    <span class="barbell-icon">🏋️</span>
+                    <span>FOR FAT LOSS, MUSCLE GAIN &amp; GENERAL FITNESS</span>
+                    <span class="barbell-icon">🏋️</span>
+                </div>
+            </div>
+
+            <div class="poster-ribbon">
+                <span>EAT CLEAN</span>
+                <span class="dot">&bull;</span>
+                <span>TRAIN HARD</span>
+                <span class="dot">&bull;</span>
+                <span>STAY CONSISTENT</span>
+            </div>
+
+            {% if user_result %}
+            <div class="user-diet-badge no-print">
+                <span>👤 Personalized for <strong>{{ user_result.name }}</strong></span>
+                <span class="badge-separator">|</span>
+                <span>Goal: <strong>{{ user_result.goal }}</strong></span>
+                <span class="badge-separator">|</span>
+                <span>Diet: <strong>{{ user_result.diet_preference or 'Vegetarian' }}</strong></span>
+                <span class="badge-separator">|</span>
+                <span>Weight: <strong>{{ user_result.weight_kg }} kg</strong></span>
+                <span class="badge-separator">|</span>
+                <span>BMI: <strong>{{ user_result.bmi }} ({{ user_result.bmi_label }})</strong></span>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- Interactive Filter & Switcher Bar -->
+        <section class="diet-controls-bar no-print">
+            <div class="controls-group">
+                <span class="control-label">GOAL FOCUS:</span>
+                <div class="toggle-pills" role="tablist">
+                    <button type="button" class="toggle-pill {% if diet_data.current_goal == 'Weight Loss' %}active{% endif %}" id="btn-goal-loss" data-target="plan-weight-loss">
+                        🔥 Fat Loss / Weight Loss
+                    </button>
+                    <button type="button" class="toggle-pill {% if diet_data.current_goal == 'Muscle Gain' or (diet_data.current_goal != 'Weight Loss' and diet_data.current_goal != 'General Fitness') %}active{% endif %}" id="btn-goal-gain" data-target="plan-muscle-gain">
+                        💪 Muscle Gain / Hypertrophy
+                    </button>
+                    <button type="button" class="toggle-pill {% if diet_data.current_goal == 'General Fitness' %}active{% endif %}" id="btn-goal-general" data-target="plan-general-fitness">
+                        ⚡ General Fitness &amp; Health
+                    </button>
+                </div>
+            </div>
+
+            <div class="controls-group">
+                <span class="control-label">DIET TYPE:</span>
+                <div class="toggle-pills">
+                    <button type="button" class="toggle-pill {% if not user_result or user_result.diet_preference != 'Non-Vegetarian' %}active{% endif %}" id="btn-diet-veg" data-diet="veg">
+                        🌱 Vegetarian (Paneer/Tofu/Daal)
+                    </button>
+                    <button type="button" class="toggle-pill {% if user_result and user_result.diet_preference == 'Non-Vegetarian' %}active{% endif %}" id="btn-diet-nonveg" data-diet="non_veg">
+                        🍗 Non-Vegetarian (Eggs/Chicken)
+                    </button>
+                </div>
+            </div>
+
+            <div class="controls-actions">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">
+                    🖨️ Print / Save Plan
+                </button>
+            </div>
+        </section>
+
+        <!-- Target Macro Summary Dashboard -->
+        <section class="macro-dashboard">
+            <!-- Macros for Fat Loss -->
+            <div class="macro-panel {% if diet_data.current_goal == 'Weight Loss' %}active{% endif %}" id="macros-loss">
+                <div class="macro-banner">
+                    <div>
+                        <h3>{{ diet_data.weight_loss.title }}</h3>
+                        <p class="muted">{{ diet_data.weight_loss.macros.strategy }}</p>
+                    </div>
+                </div>
+                <div class="macro-grid">
+                    <div class="macro-card">
+                        <span class="macro-icon">🔥</span>
+                        <span class="macro-label">DAILY CALORIES</span>
+                        <strong class="macro-val">{{ diet_data.weight_loss.macros.calories }} kcal</strong>
+                        <span class="macro-sub">Caloric Deficit</span>
+                    </div>
+                    <div class="macro-card highlight-protein">
+                        <span class="macro-icon">🥩</span>
+                        <span class="macro-label">TARGET PROTEIN</span>
+                        <strong class="macro-val">{{ diet_data.weight_loss.macros.protein }} g</strong>
+                        <span class="macro-sub">Preserves Muscle</span>
+                    </div>
+                    <div class="macro-card">
+                        <span class="macro-icon">🌾</span>
+                        <span class="macro-label">CLEAN CARBS</span>
+                        <strong class="macro-val">{{ diet_data.weight_loss.macros.carbs }} g</strong>
+                        <span class="macro-sub">Low GI / Fiber</span>
+                    </div>
+                    <div class="macro-card">
+                        <span class="macro-icon">🥑</span>
+                        <span class="macro-label">HEALTHY FATS</span>
+                        <strong class="macro-val">{{ diet_data.weight_loss.macros.fats }} g</strong>
+                        <span class="macro-sub">Hormone Balance</span>
+                    </div>
+                    <div class="macro-card">
+                        <span class="macro-icon">💧</span>
+                        <span class="macro-label">WATER INTAKE</span>
+                        <strong class="macro-val">3.5–4.0 Liters</strong>
+                        <span class="macro-sub">Metabolic Flush</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Macros for Muscle Gain -->
+            <div class="macro-panel {% if diet_data.current_goal == 'Muscle Gain' or (diet_data.current_goal != 'Weight Loss' and diet_data.current_goal != 'General Fitness') %}active{% endif %}" id="macros-gain">
+                <div class="macro-banner">
+                    <div>
+                        <h3>{{ diet_data.muscle_gain.title }}</h3>
+                        <p class="muted">{{ diet_data.muscle_gain.macros.strategy }}</p>
+                    </div>
+                </div>
+                <div class="macro-grid">
+                    <div class="macro-card">
+                        <span class="macro-icon">⚡</span>
+                        <span class="macro-label">DAILY CALORIES</span>
+                        <strong class="macro-val">{{ diet_data.muscle_gain.macros.calories }} kcal</strong>
+                        <span class="macro-sub">Lean Surplus</span>
+                    </div>
+                    <div class="macro-card highlight-protein">
+                        <span class="macro-icon">🥩</span>
+                        <span class="macro-label">TARGET PROTEIN</span>
+                        <strong class="macro-val">{{ diet_data.muscle_gain.macros.protein }} g</strong>
+                        <span class="macro-sub">Anabolic Fuel</span>
+                    </div>
+                    <div class="macro-card">
+                        <span class="macro-icon">🍚</span>
+                        <span class="macro-label">COMPLEX CARBS</span>
+                        <strong class="macro-val">{{ diet_data.muscle_gain.macros.carbs }} g</strong>
+                        <span class="macro-sub">Glycogen Replenish</span>
+                    </div>
+                    <div class="macro-card">
+                        <span class="macro-icon">🥜</span>
+                        <span class="macro-label">HEALTHY FATS</span>
+                        <strong class="macro-val">{{ diet_data.muscle_gain.macros.fats }} g</strong>
+                        <span class="macro-sub">Testosterone Support</span>
+                    </div>
+                    <div class="macro-card">
+                        <span class="macro-icon">💧</span>
+                        <span class="macro-label">WATER INTAKE</span>
+                        <strong class="macro-val">4.0+ Liters</strong>
+                        <span class="macro-sub">Cell Hydration</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Macros for General Fitness -->
+            <div class="macro-panel {% if diet_data.current_goal == 'General Fitness' %}active{% endif %}" id="macros-general">
+                <div class="macro-banner">
+                    <div>
+                        <h3>{{ diet_data.general_fitness.title }}</h3>
+                        <p class="muted">{{ diet_data.general_fitness.macros.strategy }}</p>
+                    </div>
+                </div>
+                <div class="macro-grid">
+                    <div class="macro-card">
+                        <span class="macro-icon">⚡</span>
+                        <span class="macro-label">DAILY CALORIES</span>
+                        <strong class="macro-val">{{ diet_data.general_fitness.macros.calories }} kcal</strong>
+                        <span class="macro-sub">Maintenance Balance</span>
+                    </div>
+                    <div class="macro-card highlight-protein">
+                        <span class="macro-icon">🥩</span>
+                        <span class="macro-label">TARGET PROTEIN</span>
+                        <strong class="macro-val">{{ diet_data.general_fitness.macros.protein }} g</strong>
+                        <span class="macro-sub">Optimal Vitality</span>
+                    </div>
+                    <div class="macro-card">
+                        <span class="macro-icon">🌾</span>
+                        <span class="macro-label">CLEAN CARBS</span>
+                        <strong class="macro-val">{{ diet_data.general_fitness.macros.carbs }} g</strong>
+                        <span class="macro-sub">Sustained Energy</span>
+                    </div>
+                    <div class="macro-card">
+                        <span class="macro-icon">🥑</span>
+                        <span class="macro-label">HEALTHY FATS</span>
+                        <strong class="macro-val">{{ diet_data.general_fitness.macros.fats }} g</strong>
+                        <span class="macro-sub">Cellular Health</span>
+                    </div>
+                    <div class="macro-card">
+                        <span class="macro-icon">💧</span>
+                        <span class="macro-label">WATER INTAKE</span>
+                        <strong class="macro-val">3.5 Liters</strong>
+                        <span class="macro-sub">Metabolic Flush</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Content Layout (Meals on left, Pro Tips & Avoid on right) -->
+        <div class="diet-content-layout">
+            <!-- Left Side: Sequential Meal Schedule -->
+            <div class="diet-meals-column">
+                <!-- FAT LOSS MEAL SCHEDULE -->
+                <div class="diet-plan-schedule {% if diet_data.current_goal == 'Weight Loss' %}active{% endif %}" id="plan-weight-loss">
+                    <div class="plan-header-strip">
+                        <h2>FAT LOSS &amp; LEAN DEFINITION SCHEDULE</h2>
+                        <span class="plan-pill">6 Balanced Feedings</span>
+                    </div>
+
+                    <div class="meals-timeline">
+                        {% for meal in diet_data.weight_loss.meals %}
+                        <div class="meal-card">
+                            <div class="meal-time-col">
+                                <div class="meal-icon-badge">{{ meal.icon }}</div>
+                                <span class="time-green-pill">{{ meal.time_badge }}</span>
+                            </div>
+
+                            <div class="meal-details-col">
+                                <div class="meal-title-row">
+                                    <h3>{{ meal.meal_name }}</h3>
+                                    <span class="purpose-dark-pill">{{ meal.purpose_badge }}</span>
+                                </div>
+
+                                <!-- Veg Items (Default) -->
+                                <ul class="meal-items-list diet-veg-list" {% if user_result and user_result.diet_preference == 'Non-Vegetarian' %}style="display: none;"{% endif %}>
+                                    {% for item in meal.veg %}
+                                    <li>
+                                        <span class="bullet-check">✓</span>
+                                        <span>{{ item }}</span>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+
+                                <!-- Non-Veg Items -->
+                                <ul class="meal-items-list diet-nonveg-list" {% if not user_result or user_result.diet_preference != 'Non-Vegetarian' %}style="display: none;"{% endif %}>
+                                    {% for item in meal.non_veg %}
+                                    <li>
+                                        <span class="bullet-check">✓</span>
+                                        <span>{{ item }}</span>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+
+                                <div class="meal-footer">
+                                    <span class="meal-macro-pill">{{ meal.calories }} &bull; {{ meal.protein }} Protein</span>
+                                    <p class="meal-tip-text">💡 <em>{{ meal.goal_tip }}</em></p>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- MUSCLE GAIN MEAL SCHEDULE -->
+                <div class="diet-plan-schedule {% if diet_data.current_goal == 'Muscle Gain' or (diet_data.current_goal != 'Weight Loss' and diet_data.current_goal != 'General Fitness') %}active{% endif %}" id="plan-muscle-gain">
+                    <div class="plan-header-strip">
+                        <h2>MUSCLE GAIN &amp; HYPERTROPHY SCHEDULE</h2>
+                        <span class="plan-pill">6 Anabolic Feedings</span>
+                    </div>
+
+                    <div class="meals-timeline">
+                        {% for meal in diet_data.muscle_gain.meals %}
+                        <div class="meal-card">
+                            <div class="meal-time-col">
+                                <div class="meal-icon-badge">{{ meal.icon }}</div>
+                                <span class="time-green-pill">{{ meal.time_badge }}</span>
+                            </div>
+
+                            <div class="meal-details-col">
+                                <div class="meal-title-row">
+                                    <h3>{{ meal.meal_name }}</h3>
+                                    <span class="purpose-dark-pill">{{ meal.purpose_badge }}</span>
+                                </div>
+
+                                <!-- Veg Items (Default) -->
+                                <ul class="meal-items-list diet-veg-list" {% if user_result and user_result.diet_preference == 'Non-Vegetarian' %}style="display: none;"{% endif %}>
+                                    {% for item in meal.veg %}
+                                    <li>
+                                        <span class="bullet-check">✓</span>
+                                        <span>{{ item }}</span>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+
+                                <!-- Non-Veg Items -->
+                                <ul class="meal-items-list diet-nonveg-list" {% if not user_result or user_result.diet_preference != 'Non-Vegetarian' %}style="display: none;"{% endif %}>
+                                    {% for item in meal.non_veg %}
+                                    <li>
+                                        <span class="bullet-check">✓</span>
+                                        <span>{{ item }}</span>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+
+                                <div class="meal-footer">
+                                    <span class="meal-macro-pill">{{ meal.calories }} &bull; {{ meal.protein }} Protein</span>
+                                    <p class="meal-tip-text">💡 <em>{{ meal.goal_tip }}</em></p>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- GENERAL FITNESS MEAL SCHEDULE -->
+                <div class="diet-plan-schedule {% if diet_data.current_goal == 'General Fitness' %}active{% endif %}" id="plan-general-fitness">
+                    <div class="plan-header-strip">
+                        <h2>GENERAL FITNESS &amp; LONGEVITY SCHEDULE</h2>
+                        <span class="plan-pill">6 Balanced Feedings</span>
+                    </div>
+
+                    <div class="meals-timeline">
+                        {% for meal in diet_data.general_fitness.meals %}
+                        <div class="meal-card">
+                            <div class="meal-time-col">
+                                <div class="meal-icon-badge">{{ meal.icon }}</div>
+                                <span class="time-green-pill">{{ meal.time_badge }}</span>
+                            </div>
+
+                            <div class="meal-details-col">
+                                <div class="meal-title-row">
+                                    <h3>{{ meal.meal_name }}</h3>
+                                    <span class="purpose-dark-pill">{{ meal.purpose_badge }}</span>
+                                </div>
+
+                                <!-- Veg Items (Default) -->
+                                <ul class="meal-items-list diet-veg-list" {% if user_result and user_result.diet_preference == 'Non-Vegetarian' %}style="display: none;"{% endif %}>
+                                    {% for item in meal.veg %}
+                                    <li>
+                                        <span class="bullet-check">✓</span>
+                                        <span>{{ item }}</span>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+
+                                <!-- Non-Veg Items -->
+                                <ul class="meal-items-list diet-nonveg-list" {% if not user_result or user_result.diet_preference != 'Non-Vegetarian' %}style="display: none;"{% endif %}>
+                                    {% for item in meal.non_veg %}
+                                    <li>
+                                        <span class="bullet-check">✓</span>
+                                        <span>{{ item }}</span>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+
+                                <div class="meal-footer">
+                                    <span class="meal-macro-pill">{{ meal.calories }} &bull; {{ meal.protein }} Protein</span>
+                                    <p class="meal-tip-text">💡 <em>{{ meal.goal_tip }}</em></p>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Avoid These & Pro Tips (Matching the reference layout) -->
+            <div class="diet-sidebar-column">
+                <!-- AVOID THESE SECTION -->
+                <div class="diet-sidebar-card avoid-card">
+                    <div class="sidebar-card-header avoid-header">
+                        <span class="header-icon">🚫</span>
+                        <h3>AVOID THESE</h3>
+                    </div>
+                    <div class="avoid-list">
+                        {% for item in diet_data.avoid_list %}
+                        <div class="avoid-item">
+                            <div class="avoid-prohibition-icon">
+                                <span class="avoid-emoji">{{ item.icon }}</span>
+                                <span class="prohibit-cross">⊘</span>
+                            </div>
+                            <div class="avoid-info">
+                                <h4>{{ item.name }}</h4>
+                                <p>{{ item.reason }}</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- PRO TIPS SECTION -->
+                <div class="diet-sidebar-card tips-card">
+                    <div class="sidebar-card-header tips-header">
+                        <span class="header-icon">⭐</span>
+                        <h3>PRO TIPS</h3>
+                    </div>
+                    <div class="tips-list">
+                        {% for tip in diet_data.pro_tips %}
+                        <div class="tip-item">
+                            <div class="tip-icon-box">{{ tip.icon }}</div>
+                            <div class="tip-info">
+                                <h4>{{ tip.title }}</h4>
+                                <p>{{ tip.desc }}</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- MOTIVATIONAL CARD -->
+                <div class="diet-sidebar-card motivation-card">
+                    <div class="bicep-graphic">💪🏋️</div>
+                    <div class="motto-text">
+                        <span class="motto-small">NUTRITION GOLDEN RULE</span>
+                        <h2>YOUR DIET IS <span>80%</span> OF YOUR RESULTS</h2>
+                        <p>Workouts provide the training stimulus, but clean food provides the building blocks for transformation.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Motivation Ribbon (Matching Reference Poster) -->
+        <section class="diet-bottom-banner">
+            <div class="banner-star">★</div>
+            <h2>STAY CONSISTENT, RESULTS WILL FOLLOW!</h2>
+            <div class="banner-star">★</div>
+        </section>
+
+        <!-- Back to Training Blueprint Navigation -->
+        <div class="diet-footer-actions no-print">
+            <a href="{{ url_for('profile') }}" class="btn btn-secondary">&larr; Update Your Profile</a>
+            {% if user_result %}
+            <a href="{{ url_for('workouts') }}" class="btn">View Your Workout Split &rarr;</a>
+            {% else %}
+            <a href="{{ url_for('profile') }}" class="btn">Create Custom Workout Plan &rarr;</a>
+            {% endif %}
+        </div>
+    </main>
+
+    <footer class="footer no-print">
+        <p><strong>FitAdvisor</strong> &bull; Personalized Science-Backed Fitness &amp; Nutrition</p>
+        <p><a href="{{ url_for('home') }}">Home</a> &bull; <a href="{{ url_for('diet') }}">Diet Plan</a> &bull; <a href="{{ url_for('profile') }}">Profile</a></p>
+    </footer>
+
+    <!-- Interactive Toggling Script -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Goal Toggle (Fat Loss vs Muscle Gain vs General Fitness)
+            const btnGoalLoss = document.getElementById('btn-goal-loss');
+            const btnGoalGain = document.getElementById('btn-goal-gain');
+            const btnGoalGeneral = document.getElementById('btn-goal-general');
+            const planLoss = document.getElementById('plan-weight-loss');
+            const planGain = document.getElementById('plan-muscle-gain');
+            const planGeneral = document.getElementById('plan-general-fitness');
+            const macrosLoss = document.getElementById('macros-loss');
+            const macrosGain = document.getElementById('macros-gain');
+            const macrosGeneral = document.getElementById('macros-general');
+
+            function setGoal(goal) {
+                [btnGoalLoss, btnGoalGain, btnGoalGeneral].forEach(b => b && b.classList.remove('active'));
+                [planLoss, planGain, planGeneral].forEach(p => p && p.classList.remove('active'));
+                [macrosLoss, macrosGain, macrosGeneral].forEach(m => m && m.classList.remove('active'));
+
+                if (goal === 'loss') {
+                    if (btnGoalLoss) btnGoalLoss.classList.add('active');
+                    if (planLoss) planLoss.classList.add('active');
+                    if (macrosLoss) macrosLoss.classList.add('active');
+                } else if (goal === 'general') {
+                    if (btnGoalGeneral) btnGoalGeneral.classList.add('active');
+                    if (planGeneral) planGeneral.classList.add('active');
+                    if (macrosGeneral) macrosGeneral.classList.add('active');
+                } else {
+                    if (btnGoalGain) btnGoalGain.classList.add('active');
+                    if (planGain) planGain.classList.add('active');
+                    if (macrosGain) macrosGain.classList.add('active');
+                }
+            }
+
+            if (btnGoalLoss) btnGoalLoss.addEventListener('click', function () { setGoal('loss'); });
+            if (btnGoalGain) btnGoalGain.addEventListener('click', function () { setGoal('gain'); });
+            if (btnGoalGeneral) btnGoalGeneral.addEventListener('click', function () { setGoal('general'); });
+
+            // Diet Type Toggle (Non-Veg vs Veg)
+            const btnNonVeg = document.getElementById('btn-diet-nonveg');
+            const btnVeg = document.getElementById('btn-diet-veg');
+            const nonVegLists = document.querySelectorAll('.diet-nonveg-list');
+            const vegLists = document.querySelectorAll('.diet-veg-list');
+
+            function setDietType(type) {
+                if (type === 'veg') {
+                    btnVeg.classList.add('active');
+                    btnNonVeg.classList.remove('active');
+                    nonVegLists.forEach(el => el.style.display = 'none');
+                    vegLists.forEach(el => el.style.display = 'block');
+                } else {
+                    btnNonVeg.classList.add('active');
+                    btnVeg.classList.remove('active');
+                    nonVegLists.forEach(el => el.style.display = 'block');
+                    vegLists.forEach(el => el.style.display = 'none');
+                }
+            }
+
+            if (btnNonVeg && btnVeg) {
+                btnNonVeg.addEventListener('click', function () { setDietType('nonveg'); });
+                btnVeg.addEventListener('click', function () { setDietType('veg'); });
+            }
+        });
+    </script>
+</body>
+</html>
+
