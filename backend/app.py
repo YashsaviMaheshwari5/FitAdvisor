@@ -44,7 +44,7 @@ allowed_origins = [
     "http://127.0.0.1:5173",
     "http://localhost:3000",
     "http://127.0.0.1:3000",
-    "https://fitadvisor-o030.onrender.com",
+    "https://fitadvisor-o030.onrender.com", 
     re.compile(r"^https:\/\/.*\.vercel\.app$"),
 ]
 frontend_env_url = os.environ.get("FRONTEND_URL")
